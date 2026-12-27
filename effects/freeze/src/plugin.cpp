@@ -37,6 +37,11 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	blink::write::param::add_flags(model.plugin, model.params.env.formant, blink_ParamFlags_DefaultActive);
 	blink::write::param::add_flags(model.plugin, model.params.env.mix, blink_ParamFlags_DefaultActive);
 	blink::write::param::manip_delegate(model.plugin, model.params.slider.pitch, model.params.env.pitch);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.pitch,
+		model.params.env.formant,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 

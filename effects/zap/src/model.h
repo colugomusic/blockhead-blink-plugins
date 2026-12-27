@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <snd/audio/filter/2-pole_allpass_array.hpp>
 #include <DSP/MLDSPGens.h>
 
@@ -15,9 +16,12 @@ struct Params {
 	} env;
 };
 
+using VaryingParams = blink::varying::Params<4>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	std::unique_ptr<snd::audio::filter::Filter_2Pole_AllpassArray<2, 32>> filter;
 	std::array<ml::LinearGlide, 2> frequency_glide;
 };

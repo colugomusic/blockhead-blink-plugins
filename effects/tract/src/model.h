@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <snd/audio/filter/tract.hpp>
 #include <snd/resampler.hpp>
 #include <DSP/MLDSPBuffer.h>
@@ -26,9 +27,12 @@ struct InstanceInfo {
 	blink_EffectInstanceInfo info;
 };
 
+using VaryingParams = blink::varying::Params<6>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	std::unique_ptr<ml::DSPBuffer> input_buffer;
 	std::array<snd::audio::filter::tract::dsp, 2> tract;
 	snd::resampler<2> resampler;

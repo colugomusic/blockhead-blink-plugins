@@ -1,4 +1,5 @@
 #include <blink/search.hpp>
+#include "env_value.hpp"
 #include "noise_generator.h"
 
 ml::DSPVectorArray<2> NoiseGenerator::operator()(const ml::DSPVectorArray<2>& in, float mode, const ml::DSPVector& amount, float color, float width) {
@@ -24,17 +25,19 @@ ml::DSPVectorArray<2> NoiseGenerator::operator()(
 	float mode, // 0: multiply, 1: mix
 	const blink::uniform::Env& env_amount,
 	const blink::uniform::Env& env_color,
+	const blink::varying::Real* varying_amount,
+	const blink::varying::Real* varying_color,
 	float width,
 	const blink::BlockPositions& block_positions)
 {
 	constexpr auto MIN_AMOUNT = 0.0001f; 
-	if (!env_amount.data || env_amount.data->points.count < 1) {
+	if (!varying_amount && (!env_amount.data || env_amount.data->points.count < 1)) {
 		return in;
 	} 
-	const auto amount = blink::search::vec(env_amount, block_positions);
+	const auto amount = blink::varying::apply(varying_amount, blink::search::vec(env_amount, block_positions), env_value::UNIPOLAR);
 	if (ml::sum(amount) < MIN_AMOUNT) {
 		return in;
 	} 
-	float color = blink::search::one(env_color, block_positions);
+	float color = blink::varying::apply(varying_color, blink::search::one(env_color, block_positions), env_value::BIPOLAR);
 	return operator()(in, mode, amount, color, width);
 }

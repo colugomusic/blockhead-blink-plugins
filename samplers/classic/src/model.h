@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <blink/transform/tape.hpp>
 #include "shared/noise_generator.h"
 
@@ -48,9 +49,12 @@ struct DrawState {
 	blink::transform::Tape tape_transformer;
 };
 
+using VaryingParams = blink::varying::Params<5>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	blink::transform::Tape tape_transformer;
 	NoiseGenerator noise_gen;
 	ReverseCorrection reverse_correction;

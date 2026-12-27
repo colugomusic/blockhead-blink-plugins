@@ -270,7 +270,7 @@ auto add_env_threshold(const blink::Plugin& plugin) -> blink_EnvIdx {
 		return {true};
 	};
 	blink::write::env::default_max(plugin, env_idx, 1.0f);
-	blink::write::env::default_min(plugin, env_idx, blink::math::convert::db_to_linear(-60.0f));
+	blink::write::env::default_min(plugin, env_idx, THRESHOLD_MIN);
 	blink::write::env::default_value(plugin, env_idx, blink::math::convert::db_to_linear(-20.0f));
 	blink::write::env::fns(plugin, env_idx, fns);
 	blink::write::env::value_slider(plugin, env_idx, add_slider_threshold(plugin));
@@ -296,6 +296,7 @@ auto add_param_env_attack(const blink::Plugin& plugin) -> blink_ParamIdx {
 	blink::write::param::name(plugin, param_idx, {"Attack"});
 	blink::write::param::env(plugin, param_idx, env_idx);
 	blink::write::param::add_flags(plugin, param_idx, flags);
+	blink::write::param::env_offset_env(plugin, param_idx, blink::add::env::percentage_bipolar(plugin.host));
 	blink::write::param::env_override_env(plugin, param_idx, env_idx);
 	return param_idx;
 }
@@ -308,6 +309,7 @@ auto add_param_env_release(const blink::Plugin& plugin) -> blink_ParamIdx {
 	blink::write::param::name(plugin, param_idx, {"Release"});
 	blink::write::param::env(plugin, param_idx, env_idx);
 	blink::write::param::add_flags(plugin, param_idx, flags);
+	blink::write::param::env_offset_env(plugin, param_idx, blink::add::env::percentage_bipolar(plugin.host));
 	blink::write::param::env_override_env(plugin, param_idx, env_idx);
 	return param_idx;
 }
@@ -319,6 +321,7 @@ auto add_param_env_threshold(const blink::Plugin& plugin) -> blink_ParamIdx {
 	const auto flags     = blink_ParamFlags_DefaultActive;
 	blink::write::param::name(plugin, param_idx, {"Threshold"});
 	blink::write::param::env(plugin, param_idx, env_idx);
+	blink::write::param::env_offset_env(plugin, param_idx, blink::add::env::percentage_bipolar(plugin.host));
 	blink::write::param::env_override_env(plugin, param_idx, env_idx);
 	blink::write::param::add_flags(plugin, param_idx, flags);
 	return param_idx;
@@ -332,6 +335,7 @@ auto add_param_env_ratio(const blink::Plugin& plugin) -> blink_ParamIdx {
 	blink::write::param::name(plugin, param_idx, {"Ratio"});
 	blink::write::param::env(plugin, param_idx, env_idx);
 	blink::write::param::add_flags(plugin, param_idx, flags);
+	blink::write::param::env_offset_env(plugin, param_idx, blink::add::env::percentage_bipolar(plugin.host));
 	blink::write::param::env_override_env(plugin, param_idx, env_idx);
 	return param_idx;
 }
@@ -344,6 +348,7 @@ auto add_param_env_knee(const blink::Plugin& plugin) -> blink_ParamIdx {
 	blink::write::param::name(plugin, param_idx, {"Knee"});
 	blink::write::param::env(plugin, param_idx, env_idx);
 	blink::write::param::add_flags(plugin, param_idx, flags);
+	blink::write::param::env_offset_env(plugin, param_idx, blink::add::env::linear<-10, 10, 1, 1>(plugin.host, 0.0f));
 	blink::write::param::env_override_env(plugin, param_idx, env_idx);
 	return param_idx;
 }
@@ -385,6 +390,14 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	model.params.env.knee = add_param_env_knee(model.plugin);
 	model.params.env.mix = blink::add::param::env(model.plugin, {BLINK_STD_UUID_MIX});
 	model.params.option.stereo = add_param_option_processing_mode(model.plugin);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.attack,
+		model.params.env.release,
+		model.params.env.threshold,
+		model.params.env.ratio,
+		model.params.env.knee,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 

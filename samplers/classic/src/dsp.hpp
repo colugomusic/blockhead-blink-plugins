@@ -7,6 +7,7 @@
 #include <snd/ease.hpp>
 #include <snd/frame-pos.hpp>
 #include "model.h"
+#include "shared/env_value.hpp"
 
 namespace classic_sampler {
 namespace dsp {
@@ -160,6 +161,7 @@ auto apply_correction_grains(
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_SamplerVaryingData& varying, const blink_SamplerUniformData& uniform, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.base.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.base.param_data);
 	const auto data = make_audio_data(*model, uniform.base.param_data);
 	const auto generate_correction_grains = uniform.base.smooth_transitions.value && data.option.reverse_mode.data->points.count > 1;
 	blink::transform::Tape::Config config;
@@ -169,6 +171,8 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_SamplerVaryingData& va
 	config.sample_offset              = data.slider.sample_offset.value;
 	config.transpose                  = data.slider.pitch.value;
 	config.warp_points                = uniform.base.warp_points;
+	config.varying_pitch              = unit_dsp->varying.find(model->params.env.pitch);
+	config.data_offset                = uniform.base.data_offset;
 	config.outputs.derivatives.pitch  = false;
 	config.outputs.derivatives.warped = false;
 	config.outputs.correction_grains  = generate_correction_grains;
@@ -196,10 +200,12 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_SamplerVaryingData& va
 			float(data.option.noise_mode.value),
 			data.env.noise_amount,
 			data.env.noise_color,
+			unit_dsp->varying.find(model->params.env.noise_amount),
+			unit_dsp->varying.find(model->params.env.noise_color),
 			blink::search::one(data.slider.noise_width, unit_dsp->block_positions),
 			unit_dsp->block_positions);
-	auto amp = blink::search::vec(data.env.amp, unit_dsp->block_positions) * data.slider.amp.value;
-	out_vec = stereo_pan(out_vec, data.slider.pan.value, data.env.pan, unit_dsp->block_positions);
+	auto amp = env_value::vec(unit_dsp->varying, model->params.env.amp, data.env.amp, unit_dsp->block_positions, blink::varying::Multiply{}) * data.slider.amp.value;
+	out_vec = blink::stereo_pan(out_vec, data.slider.pan.value, env_value::vec(unit_dsp->varying, model->params.env.pan, data.env.pan, unit_dsp->block_positions));
 	out_vec *= ml::repeatRows<2>(amp);
 	ml::storeAligned(out_vec.constRow(0), out);
 	ml::storeAligned(out_vec.constRow(1), out + BLINK_VECTOR_SIZE);
@@ -207,7 +213,9 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_SamplerVaryingData& va
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	unit_dsp->reverse_correction.grain = {};
+	unit_dsp->tape_transformer.reset();
 }
 
 } // namespace dsp

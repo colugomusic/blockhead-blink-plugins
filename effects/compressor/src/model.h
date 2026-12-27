@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <snd/audio/env_follower.hpp>
 
 namespace compressor {
@@ -19,9 +20,12 @@ struct Params {
 	} option;
 };
 
+using VaryingParams = blink::varying::Params<6>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	struct {
 		snd::audio::EnvFollowerAR<1> env_follower_0;
 		snd::audio::EnvFollower<1> env_follower_1;

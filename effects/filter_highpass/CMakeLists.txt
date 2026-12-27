@@ -11,3 +11,4 @@ list(APPEND SRC
 
 list(APPEND RES ./res/icon.png)
 blink_plugin_add_effect("filter.highpass" "${SRC}" "${RES}")
+target_include_directories(effect_filter.highpass PRIVATE ../..)

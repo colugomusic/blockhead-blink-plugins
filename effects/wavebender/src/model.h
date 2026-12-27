@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <snd/audio/wavebender.hpp>
 
 namespace wavebender_fx {
@@ -19,9 +20,12 @@ struct Params {
 	} option;
 };
 
+using VaryingParams = blink::varying::Params<6>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	std::array<snd::wavebender::Channel, 2> channels;
 };
 

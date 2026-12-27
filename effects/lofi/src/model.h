@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 
 namespace lofi {
 
@@ -12,9 +13,12 @@ struct Params {
 	} env;
 };
 
+using VaryingParams = blink::varying::Params<3>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	float phase = 0.0f;
 	std::array<float, 2> value;
 };

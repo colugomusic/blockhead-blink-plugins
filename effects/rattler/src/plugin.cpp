@@ -72,6 +72,13 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	blink::write::param::manip_delegate(model.plugin, model.params.slider.width, model.params.env.width);
 	blink::write::slider::default_value(model.plugin, blink::read::slider_real(model.plugin, model.params.slider.dry), 1.0f);
 	blink::write::slider::default_value(model.plugin, blink::read::slider_real(model.plugin, model.params.slider.wet), 1.0f);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.time,
+		model.params.env.feedback,
+		model.params.env.width,
+		model.params.env.dry,
+		model.params.env.wet);
 	return BLINK_OK;
 }
 

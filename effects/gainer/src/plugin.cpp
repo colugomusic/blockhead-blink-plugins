@@ -37,6 +37,10 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	blink::write::param::add_flags(model.plugin, model.params.env.pan, blink_ParamFlags_DefaultActive);
 	blink::write::param::manip_delegate(model.plugin, model.params.slider.amp, model.params.env.amp);
 	blink::write::param::manip_delegate(model.plugin, model.params.slider.pan, model.params.env.pan);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.amp,
+		model.params.env.pan);
 	return BLINK_OK;
 }
 
@@ -69,7 +73,9 @@ auto blink_unit_add(blink_InstanceIdx instance_idx) -> blink_UnitIdx {
 	return blink::add_unit(&model.entities, instance_idx);
 }
 
-auto blink_unit_reset(blink_UnitIdx) -> blink_Error {
+auto blink_unit_reset(blink_UnitIdx unit_idx) -> blink_Error {
+	auto& unit_dsp = model.entities.unit.get<UnitDSP>(unit_idx.value);
+	dsp::reset(&model, &unit_dsp);
 	return BLINK_OK;
 }
 

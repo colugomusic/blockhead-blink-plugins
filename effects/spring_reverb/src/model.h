@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <DSP/MLDSPFilters.h>
 #include <DSP/MLDSPGens.h>
 
@@ -14,9 +15,12 @@ struct Params {
 	} env;
 };
 
+using VaryingParams = blink::varying::Params<3>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	ml::LinearGlide glide_size;
 	ml::LinearGlide glide_decay;
 	ml::Allpass<ml::PitchbendableDelay> ap1, ap2, ap3, ap4;

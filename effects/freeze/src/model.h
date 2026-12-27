@@ -2,6 +2,7 @@
 
 #include "buffer.h"
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 
 namespace freeze_fx {
 
@@ -41,9 +42,12 @@ struct InstanceDSP {
 	freeze::FreezeBuffer buffer;
 };
 
+using VaryingParams = blink::varying::Params<3>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	Particle particle;
 	bool record = false;
 };

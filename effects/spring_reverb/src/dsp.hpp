@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <MLDSPOps.h>
 #include <blink/search.hpp>
 #include <block_positions.hpp>
@@ -41,12 +42,13 @@ auto make_input_ramp(int frame_count, float SR) -> ml::DSPVector {
 // This is adapted from code taken from madronalib. Thank you Randy!
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data = make_audio_data(*model, uniform.param_data);
 	unit_dsp->glide_size.setGlideTimeInSamples(0.1f * unit_dsp->SR.value);
 	unit_dsp->glide_decay.setGlideTimeInSamples(0.1f * unit_dsp->SR.value);
-	const auto size  = blink::search::one(data.env.size, unit_dsp->block_positions);
-	const auto decay = blink::search::one(data.env.decay, unit_dsp->block_positions);
-	const auto mix   = blink::search::vec(data.env.mix, unit_dsp->block_positions);
+	const auto size  = env_value::one(unit_dsp->varying, model->params.env.size, data.env.size, unit_dsp->block_positions, env_value::UNIPOLAR);
+	const auto decay = env_value::one(unit_dsp->varying, model->params.env.decay, data.env.decay, unit_dsp->block_positions, env_value::UNIPOLAR);
+	const auto mix   = env_value::vec(unit_dsp->varying, model->params.env.mix, data.env.mix, unit_dsp->block_positions, env_value::UNIPOLAR);
 	const float sr = float(unit_dsp->SR.value);
 	const float RT60const = 0.001f;
 	float sizeU = ml::lerp(0.01f, 1.0f, size);
@@ -123,6 +125,7 @@ auto init(Model* model, UnitDSP* unit_dsp) -> void {
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	unit_dsp->ap1.clear();
 	unit_dsp->ap2.clear();
 	unit_dsp->ap3.clear();

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <DSP/MLDSPFilters.h>
 
 namespace filter_highpass {
@@ -13,9 +14,12 @@ struct Params {
 	} env;
 };
 
+using VaryingParams = blink::varying::Params<3>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	std::array<ml::Hipass, 2> filter;
 };
 

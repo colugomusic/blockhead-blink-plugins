@@ -216,6 +216,19 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	blink::write::param::add_subparam(model.plugin, model.params.env.noise.amount, model.params.option.noise_mode);
 	blink::write::param::add_subparam(model.plugin, model.params.env.noise.color, model.params.slider.noise_width);
 	blink::write::param::add_subparam(model.plugin, model.params.env.noise.color, model.params.option.noise_mode);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.amp,
+		model.params.env.pan,
+		model.params.env.pitch,
+		model.params.env.speed,
+		model.params.env.grain.size,
+		model.params.env.grain.transpose,
+		model.params.env.grain.uniformity,
+		model.params.env.harmonics.amount,
+		model.params.env.harmonics.spread,
+		model.params.env.noise.amount,
+		model.params.env.noise.color);
 	return BLINK_OK;
 }
 
@@ -276,6 +289,8 @@ auto blink_unit_add(blink_InstanceIdx instance_idx) -> blink_UnitIdx {
 }
 
 auto blink_unit_reset(blink_UnitIdx unit_idx) -> blink_Error {
+	auto& unit_dsp = model.entities.unit.get<UnitDSP>(unit_idx.value);
+	dsp::reset(&model, &unit_dsp);
 	return BLINK_OK;
 }
 

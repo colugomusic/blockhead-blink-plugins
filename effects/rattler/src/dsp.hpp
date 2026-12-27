@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <blink/search.hpp>
 
 namespace rattler {
@@ -51,14 +52,14 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 }
 
 [[nodiscard]]
-auto make_input_values(const Model& model, const blink_UniformParamData* param_data, const blink::BlockPositions& block_positions) -> InputValues {
+auto make_input_values(const Model& model, const VaryingParams& varying_params, const blink_UniformParamData* param_data, const blink::BlockPositions& block_positions) -> InputValues {
 	InputValues out;
 	AudioData data = make_audio_data(model, param_data);
-	out.env.dry = blink::search::vec(data.env.dry, block_positions);
-	out.env.feedback = blink::search::vec(data.env.feedback, block_positions);
-	out.env.time = blink::search::vec(data.env.time, block_positions);
-	out.env.wet = blink::search::vec(data.env.wet, block_positions);
-	out.env.width = blink::search::vec(data.env.width, block_positions);
+	out.env.dry = env_value::vec(varying_params, model.params.env.dry, data.env.dry, block_positions, env_value::UNIPOLAR);
+	out.env.feedback = env_value::vec(varying_params, model.params.env.feedback, data.env.feedback, block_positions, env_value::UNIPOLAR);
+	out.env.time = env_value::vec(varying_params, model.params.env.time, data.env.time, block_positions, env_value::UNIPOLAR);
+	out.env.wet = env_value::vec(varying_params, model.params.env.wet, data.env.wet, block_positions, env_value::UNIPOLAR);
+	out.env.width = env_value::vec(varying_params, model.params.env.width, data.env.width, block_positions, env_value::BIPOLAR);
 	out.slider.dry = data.slider.dry.value;
 	out.slider.wet = data.slider.wet.value;
 	out.slider.width = data.slider.width.value;
@@ -67,7 +68,8 @@ auto make_input_values(const Model& model, const blink_UniformParamData* param_d
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	const auto input_values = make_input_values(*model, uniform.param_data, unit_dsp->block_positions);
+	unit_dsp->varying.update(varying.param_data);
+	const auto input_values = make_input_values(*model, unit_dsp->varying, uniform.param_data, unit_dsp->block_positions);
 	const auto dry      = input_values.env.dry * input_values.slider.dry;
 	const auto wet      = input_values.env.wet * input_values.slider.wet;
 	const auto feedback = input_values.env.feedback;
@@ -91,6 +93,7 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, 
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	unit_dsp->feedback = {};
 	unit_dsp->delays[0].clear();
 	unit_dsp->delays[1].clear();

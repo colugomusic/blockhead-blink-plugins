@@ -106,6 +106,14 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	model.params.option.xfade_mode = add_param_option_xfade_mode(model.plugin);
 	blink::write::param::add_flags(model.plugin, model.params.env.pitch, blink_ParamFlags_DefaultActive);
 	blink::write::param::add_subparam(model.plugin, model.params.env.xfade_size, model.params.option.xfade_mode);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.tilt,
+		model.params.env.xfade_size,
+		model.params.env.pitch,
+		model.params.env.bubble,
+		model.params.env.smoother,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 

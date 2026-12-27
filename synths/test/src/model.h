@@ -2,6 +2,7 @@
 
 #include <snd/audio/oscillators.hpp>
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include "shared/noise_generator.h"
 
 namespace test_synth {
@@ -35,9 +36,12 @@ struct Params {
 	} slider_real;
 };
 
+using VaryingParams = blink::varying::Params<9>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	std::array<snd::osc::scalar::MultiWaveOsc, 2> oscs;
 	ml::LinearGlide fade_in;
 	NoiseGenerator noise_gen;

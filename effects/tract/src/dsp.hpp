@@ -1,6 +1,8 @@
 #pragma once
 
 #include "model.h"
+#include "shared/env_value.hpp"
+#include "shared/tract_params.hpp"
 #include <blink/search.hpp>
 
 namespace tract_fx {
@@ -47,13 +49,14 @@ auto is_silent(const ml::DSPVectorArray<ROWS>& x) -> bool {
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data = make_audio_data(*model, uniform.param_data);
-	const auto throat_position = blink::search::vec(data.env.throat.position, unit_dsp->block_positions);
-	const auto diameter = blink::search::vec(data.env.throat.diameter, unit_dsp->block_positions);
-	const auto tongue_position = blink::search::vec(data.env.tongue.position, unit_dsp->block_positions);
-	const auto tongue_diameter = blink::search::vec(data.env.tongue.diameter, unit_dsp->block_positions);
-	const auto quality = blink::search::one(data.env.quality, unit_dsp->block_positions);
-	const auto mix = blink::search::vec(data.env.mix, unit_dsp->block_positions);
+	const auto throat_position = env_value::vec(unit_dsp->varying, model->params.env.throat.position, data.env.throat.position, unit_dsp->block_positions, env_value::BIPOLAR);
+	const auto diameter = env_value::vec(unit_dsp->varying, model->params.env.throat.diameter, data.env.throat.diameter, unit_dsp->block_positions, env_value::UNIPOLAR);
+	const auto tongue_position = env_value::vec(unit_dsp->varying, model->params.env.tongue.position, data.env.tongue.position, unit_dsp->block_positions, env_value::BIPOLAR);
+	const auto tongue_diameter = env_value::vec(unit_dsp->varying, model->params.env.tongue.diameter, data.env.tongue.diameter, unit_dsp->block_positions, env_value::UNIPOLAR);
+	const auto quality = env_value::one(unit_dsp->varying, model->params.env.quality, data.env.quality, unit_dsp->block_positions, blink_Range{0.0f, 2.0f}, tract::ApplyQualityOffset{});
+	const auto mix = env_value::vec(unit_dsp->varying, model->params.env.mix, data.env.mix, unit_dsp->block_positions, env_value::UNIPOLAR);
 	static const ml::DSPVector MIN_THROAT_POSITION(4.0f);
 	static const ml::DSPVector MAX_THROAT_POSITION(44.0f);
 	static const ml::DSPVector MIN_DIAMETER(-1.0f);
@@ -110,6 +113,7 @@ auto init(Model* model, UnitDSP* unit_dsp) -> void {
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	snd::audio::filter::tract::reset(&unit_dsp->tract[0]);
 	snd::audio::filter::tract::reset(&unit_dsp->tract[1]);
 }

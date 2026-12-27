@@ -2,6 +2,7 @@
 
 #include "convert.h"
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <blink/search.hpp>
 #include <DSP/MLDSPFunctional.h>
 
@@ -52,13 +53,14 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data                = make_audio_data(*model, uniform.param_data);
-	const auto attack = convert::linear_to_attack(blink::search::one(data.env.attack, unit_dsp->block_positions)) / 1000;
-	const auto release = convert::linear_to_release(blink::search::one(data.env.release, unit_dsp->block_positions)) / 1000;
-	const auto threshold = linear_to_db(blink::search::vec(data.env.threshold, unit_dsp->block_positions));
-	const auto ratio = linear_to_ratio(blink::search::vec(data.env.ratio, unit_dsp->block_positions));
-	const auto knee = blink::search::vec(data.env.knee, unit_dsp->block_positions);
-	const auto mix = blink::search::vec(data.env.mix, unit_dsp->block_positions);
+	const auto attack = convert::linear_to_attack(env_value::one(unit_dsp->varying, model->params.env.attack, data.env.attack, unit_dsp->block_positions, env_value::UNIPOLAR)) / 1000;
+	const auto release = convert::linear_to_release(env_value::one(unit_dsp->varying, model->params.env.release, data.env.release, unit_dsp->block_positions, env_value::UNIPOLAR)) / 1000;
+	const auto threshold = linear_to_db(env_value::vec(unit_dsp->varying, model->params.env.threshold, data.env.threshold, unit_dsp->block_positions, blink_Range{THRESHOLD_MIN, 1.0f}));
+	const auto ratio = linear_to_ratio(env_value::vec(unit_dsp->varying, model->params.env.ratio, data.env.ratio, unit_dsp->block_positions, env_value::UNIPOLAR));
+	const auto knee = env_value::vec(unit_dsp->varying, model->params.env.knee, data.env.knee, unit_dsp->block_positions, blink_Range{0.0f, 10.0f});
+	const auto mix = env_value::vec(unit_dsp->varying, model->params.env.mix, data.env.mix, unit_dsp->block_positions, env_value::UNIPOLAR);
 	ml::DSPVectorArray<2> in_vec(in);
 	ml::DSPVectorArray<2> out_vec;
 	static const auto EPSILON = ml::DSPVector(0.0000001f);
@@ -102,6 +104,7 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, 
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	unit_dsp->mono.env_follower_0.reset();
 	unit_dsp->mono.env_follower_1.reset();
 	unit_dsp->stereo.env_follower_0.reset();

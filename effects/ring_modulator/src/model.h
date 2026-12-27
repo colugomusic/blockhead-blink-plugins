@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <DSP/MLDSPGens.h>
 
 namespace ring_modulator {
@@ -12,9 +13,12 @@ struct Params {
 	} env;
 };
 
+using VaryingParams = blink::varying::Params<2>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	ml::SineGen sine;
 };
 

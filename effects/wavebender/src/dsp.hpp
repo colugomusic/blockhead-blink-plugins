@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <blink/search.hpp>
 
 namespace wavebender_fx {
@@ -33,7 +34,7 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 	return out;
 }
 
-auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+auto reset_channels(UnitDSP* unit_dsp) -> void {
 	for (int c = 0; c < 2; c++) {
 		snd::wavebender::reset(&unit_dsp->channels[c]);
 	}
@@ -41,13 +42,14 @@ auto reset(Model* model, UnitDSP* unit_dsp) -> void {
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data  = make_audio_data(*model, uniform.param_data);
-	auto bubble      = blink::search::vec(data.env.bubble, unit_dsp->block_positions);
-	auto tilt        = blink::search::vec(data.env.tilt, unit_dsp->block_positions) * 8.0f;
-	auto pitch       = blink::math::convert::p_to_ff(blink::search::vec(data.env.pitch, unit_dsp->block_positions));
-	auto xfade_size  = blink::search::vec(data.env.xfade_size, unit_dsp->block_positions);
-	auto smoother    = blink::math::convert::linear_to_filter_hz(1.0f - blink::search::one(data.env.smoother, unit_dsp->block_positions)) / unit_dsp->SR.value;
-	const auto mix   = blink::search::vec(data.env.mix, unit_dsp->block_positions); 
+	auto bubble      = env_value::vec(unit_dsp->varying, model->params.env.bubble, data.env.bubble, unit_dsp->block_positions, env_value::UNIPOLAR);
+	auto tilt        = env_value::vec(unit_dsp->varying, model->params.env.tilt, data.env.tilt, unit_dsp->block_positions, env_value::BIPOLAR) * 8.0f;
+	auto pitch       = blink::math::convert::p_to_ff(env_value::vec(unit_dsp->varying, model->params.env.pitch, data.env.pitch, unit_dsp->block_positions));
+	auto xfade_size  = env_value::vec(unit_dsp->varying, model->params.env.xfade_size, data.env.xfade_size, unit_dsp->block_positions, env_value::UNIPOLAR);
+	auto smoother    = blink::math::convert::linear_to_filter_hz(1.0f - env_value::one(unit_dsp->varying, model->params.env.smoother, data.env.smoother, unit_dsp->block_positions, env_value::UNIPOLAR)) / unit_dsp->SR.value;
+	const auto mix   = env_value::vec(unit_dsp->varying, model->params.env.mix, data.env.mix, unit_dsp->block_positions, env_value::UNIPOLAR); 
 	xfade_size       = ml::lerp(ml::DSPVector(2.0f), ml::DSPVector(32.0f), xfade_size * xfade_size); 
 	auto bubble_int  = ml::roundFloatToInt(bubble * bubble * 64.0f);
 	const auto spike = ml::clamp(ml::abs(tilt * 0.25f) - 1.0f, ml::DSPVector(0.0f), ml::DSPVector(1.0f)); 
@@ -61,7 +63,7 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, 
 	const auto& block_pos = unit_dsp->block_positions; 
 	for (int i = 0; i < kFloatsPerDSPVector; i++) {
 		if (block_pos[i - 1] < snd::frame_pos{0} && block_pos[i] >= snd::frame_pos{0}) {
-			reset(model, unit_dsp);
+			reset_channels(unit_dsp);
 		} 
 		for (int c = 0; c < 2; c++) {
 			out_vec.row(c)[i] = snd::wavebender::generate_frame(
@@ -87,7 +89,12 @@ auto init(Model* model, UnitDSP* unit_dsp) -> void {
 	for (int c = 0; c < 2; c++) {
 		snd::wavebender::init(&unit_dsp->channels[c], unit_dsp->SR.value);
 	}
-	reset(model, unit_dsp);
+	reset_channels(unit_dsp);
+}
+
+auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
+	reset_channels(unit_dsp);
 }
 
 } // namespace dsp

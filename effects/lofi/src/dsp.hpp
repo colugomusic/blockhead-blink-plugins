@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <blink/search.hpp>
 
 namespace lofi {
@@ -25,10 +26,11 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data = make_audio_data(*model, uniform.param_data);
-	const auto sr = blink::search::vec(data.env.sr, unit_dsp->block_positions);
-	const auto br = blink::search::vec(data.env.br, unit_dsp->block_positions);
-	const auto mix = blink::search::vec(data.env.mix, unit_dsp->block_positions);
+	const auto sr = env_value::vec(unit_dsp->varying, model->params.env.sr, data.env.sr, unit_dsp->block_positions, env_value::UNIPOLAR);
+	const auto br = env_value::vec(unit_dsp->varying, model->params.env.br, data.env.br, unit_dsp->block_positions, env_value::UNIPOLAR);
+	const auto mix = env_value::vec(unit_dsp->varying, model->params.env.mix, data.env.mix, unit_dsp->block_positions, env_value::UNIPOLAR);
 	const auto sr_to_inc = [](float SR, ml::DSPVector x) {
 		x = (0.99f * (x * x * x * x)) + 0.01f; 
 		return (x * SR) / SR;
@@ -59,6 +61,7 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, 
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	unit_dsp->phase    = 0.0f;
 	unit_dsp->value[0] = 0.0f;
 	unit_dsp->value[1] = 0.0f;

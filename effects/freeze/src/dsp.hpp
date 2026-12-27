@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <blink/search.hpp>
 
 namespace freeze_fx {
@@ -147,11 +148,11 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 }
 
 [[nodiscard]]
-auto make_particle_settings(const AudioData& data, const freeze::FreezeBuffer& buffer, blink_SR SR, const blink::BlockPositions& block_positions) -> ParticleSettings {
+auto make_particle_settings(const Model& model, const VaryingParams& varying_params, const AudioData& data, const freeze::FreezeBuffer& buffer, blink_SR SR, const blink::BlockPositions& block_positions) -> ParticleSettings {
 	ParticleSettings out;
 	out.block_positions = block_positions;
-	const auto pitch = blink::search::vec(data.env.pitch, block_positions) + blink::search::vec(data.slider.pitch, block_positions) + 60.0f;
-	const auto formant = blink::search::vec(data.env.formant, block_positions);
+	const auto pitch = env_value::vec(varying_params, model.params.env.pitch, data.env.pitch, block_positions) + blink::search::vec(data.slider.pitch, block_positions) + 60.0f;
+	const auto formant = env_value::vec(varying_params, model.params.env.formant, data.env.formant, block_positions, env_value::BIPOLAR);
 	out.ff = blink::math::convert::p_to_ff(formant * 24.0f);
 	out.size = float(SR.value) / blink::math::convert::p_to_ff(pitch);
 	out.buffer = &buffer;
@@ -160,6 +161,7 @@ auto make_particle_settings(const AudioData& data, const freeze::FreezeBuffer& b
 
 auto process(Model* model, blink_UnitIdx unit_idx, InstanceDSP* instance_dsp, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data = make_audio_data(*model, uniform.param_data);
 	if (!instance_dsp->master_unit) {
 		instance_dsp->master_unit = unit_idx;
@@ -167,7 +169,7 @@ auto process(Model* model, blink_UnitIdx unit_idx, InstanceDSP* instance_dsp, Un
 	}
 	ml::DSPVectorArray<2> in_vec(in);
 	ml::DSPVectorArray<2> out_vec(in);
-	const auto particle_settings = make_particle_settings(data, instance_dsp->buffer, unit_dsp->SR, unit_dsp->block_positions);
+	const auto particle_settings = make_particle_settings(*model, unit_dsp->varying, data, instance_dsp->buffer, unit_dsp->SR, unit_dsp->block_positions);
 	ml::DSPVector dry; 
 	auto read_fn = [instance_dsp](int vector_index, std::size_t row, float pos) {
 		return buffer_read(*instance_dsp, vector_index, row, pos);
@@ -190,7 +192,7 @@ auto process(Model* model, blink_UnitIdx unit_idx, InstanceDSP* instance_dsp, Un
 		out_vec.row(1)[i] = LR.R;
 	} 
 	out_vec += ml::repeatRows<2>(dry) * in_vec; 
-	const auto mix = blink::search::vec(data.env.mix, unit_dsp->block_positions);
+	const auto mix = env_value::vec(unit_dsp->varying, model->params.env.mix, data.env.mix, unit_dsp->block_positions, env_value::UNIPOLAR);
 	out_vec = ml::lerp(in_vec, out_vec, ml::repeatRows<2>(mix));
 	ml::storeAligned(out_vec.constRow(0), out);
 	ml::storeAligned(out_vec.constRow(1), out + kFloatsPerDSPVector);
@@ -205,6 +207,7 @@ auto instance_reset(Model* model, InstanceDSP* instance_dsp) -> void {
 auto unit_reset(Model* model, InstanceDSP* instance_dsp, UnitDSP* unit_dsp) -> void {
 	instance_dsp->buffer.clear();
 	unit_dsp->particle.queue_reset = true;
+	unit_dsp->varying.reset();
 }
 
 } // namespace dsp

@@ -2,6 +2,7 @@
 
 #include "convert.h"
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <blink/dsp.hpp>
 #include <blink/search.hpp>
 
@@ -63,20 +64,20 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 }
 
 [[nodiscard]]
-auto make_input_values(const Model& model, const blink_UniformParamData* param_data, const blink::BlockPositions& block_positions) -> InputValues {
+auto make_input_values(const Model& model, const VaryingParams& varying_params, const blink_UniformParamData* param_data, const blink::BlockPositions& block_positions) -> InputValues {
 	InputValues out;
 	const auto data = make_audio_data(model, param_data);
 	out.chord.harmonics.scale           = blink::search::vec(data.chord.harmonics.scale, block_positions);
-	out.env.damper                      = blink::search::vec(data.env.damper, block_positions);
-	out.env.feedback                    = blink::search::vec(data.env.feedback, block_positions);
-	out.env.fm.amount                   = blink::search::vec(data.env.fm.amount, block_positions);
-	out.env.fm.ratio                    = blink::search::vec(data.env.fm.ratio, block_positions);
-	out.env.harmonics.amount            = blink::search::vec(data.env.harmonics.amount, block_positions);
-	out.env.harmonics.scale_snap_amount = blink::search::vec(data.env.harmonics.scale_snap_amount, block_positions);
-	out.env.harmonics.spread            = blink::search::vec(data.env.harmonics.spread, block_positions);
-	out.env.harmonics.width             = blink::search::vec(data.env.harmonics.width, block_positions);
-	out.env.mix                         = blink::search::vec(data.env.mix, block_positions);
-	out.env.pitch                       = blink::search::vec(data.env.pitch, block_positions);
+	out.env.damper                      = env_value::vec(varying_params, model.params.env.damper, data.env.damper, block_positions, env_value::UNIPOLAR);
+	out.env.feedback                    = env_value::vec(varying_params, model.params.env.feedback, data.env.feedback, block_positions, env_value::UNIPOLAR);
+	out.env.fm.amount                   = env_value::vec(varying_params, model.params.env.fm.amount, data.env.fm.amount, block_positions, blink_Range{0.0f, 2.0f});
+	out.env.fm.ratio                    = env_value::vec(varying_params, model.params.env.fm.ratio, data.env.fm.ratio, block_positions, blink_Range{-4.0f, 1.0f});
+	out.env.harmonics.amount            = env_value::vec(varying_params, model.params.env.harmonics.amount, data.env.harmonics.amount, block_positions, blink_Range{0.0f, 3.0f});
+	out.env.harmonics.scale_snap_amount = env_value::vec(varying_params, model.params.env.harmonics.scale_snap_amount, data.env.harmonics.scale_snap_amount, block_positions, env_value::UNIPOLAR);
+	out.env.harmonics.spread            = env_value::vec(varying_params, model.params.env.harmonics.spread, data.env.harmonics.spread, block_positions, blink_Range{0.0f, 10.0f});
+	out.env.harmonics.width             = env_value::vec(varying_params, model.params.env.harmonics.width, data.env.harmonics.width, block_positions, env_value::UNIPOLAR);
+	out.env.mix                         = env_value::vec(varying_params, model.params.env.mix, data.env.mix, block_positions, env_value::UNIPOLAR);
+	out.env.pitch                       = env_value::vec(varying_params, model.params.env.pitch, data.env.pitch, block_positions);
 	out.slider.pitch                    = data.slider.pitch.value;
 	return out;
 }
@@ -90,7 +91,8 @@ auto dampener(Resonator* r, const ml::DSPVectorArray<2>& dry, blink_SR SR, const
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	static constexpr auto EPSILON = 0.0000001f;
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	const auto input_values = make_input_values(*model, uniform.param_data, unit_dsp->block_positions);
+	unit_dsp->varying.update(varying.param_data);
+	const auto input_values = make_input_values(*model, unit_dsp->varying, uniform.param_data, unit_dsp->block_positions);
 	const auto damper_mix = ml::repeatRows<2>(input_values.env.damper);
 	const auto damper_freq = ml::repeatRows<2>(blink::math::convert::linear_to_filter_hz<5, 30000>(1.0f - blink::math::ease::quadratic::in(input_values.env.damper)));
 	const auto base_pitch = input_values.env.pitch + input_values.slider.pitch + 60.0f;
@@ -186,6 +188,7 @@ auto init(Model* model, UnitDSP* unit_dsp) -> void {
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	unit_dsp->fm_source.clear();
 	unit_dsp->fundamental.delay.clear();
 	unit_dsp->fundamental.filter = {};

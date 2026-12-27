@@ -47,6 +47,11 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	model.params.env.amp = blink::add::param::env(model.plugin, {BLINK_STD_UUID_AMP});
 	model.params.env.mix = blink::add::param::env(model.plugin, {BLINK_STD_UUID_MIX});
 	blink::write::param::add_flags(model.plugin, model.params.env.amp, blink_ParamFlags_DefaultActive);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.drive,
+		model.params.env.amp,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 
@@ -79,7 +84,9 @@ auto blink_unit_add(blink_InstanceIdx instance_idx) -> blink_UnitIdx {
 	return blink::add_unit(&model.entities, instance_idx);
 }
 
-auto blink_unit_reset(blink_UnitIdx) -> blink_Error {
+auto blink_unit_reset(blink_UnitIdx unit_idx) -> blink_Error {
+	auto& unit_dsp = model.entities.unit.get<UnitDSP>(unit_idx.value);
+	dsp::reset(&model, &unit_dsp);
 	return BLINK_OK;
 }
 

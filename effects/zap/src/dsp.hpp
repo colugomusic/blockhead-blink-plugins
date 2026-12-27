@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <blink/search.hpp>
 
 namespace zap_fx {
@@ -31,11 +32,12 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data = make_audio_data(*model, uniform.param_data);
-	auto base_freq  = blink::search::one(data.env.frequency, unit_dsp->block_positions);
-	auto spread     = blink::search::one(data.env.spread, unit_dsp->block_positions);
-	const auto res  = blink::search::vec(data.env.resonance, unit_dsp->block_positions);
-	const auto mix  = blink::search::vec(data.env.mix, unit_dsp->block_positions);
+	auto base_freq  = env_value::one(unit_dsp->varying, model->params.env.frequency, data.env.frequency, unit_dsp->block_positions, env_value::UNIPOLAR);
+	auto spread     = env_value::one(unit_dsp->varying, model->params.env.spread, data.env.spread, unit_dsp->block_positions, env_value::BIPOLAR);
+	const auto res  = env_value::vec(unit_dsp->varying, model->params.env.resonance, data.env.resonance, unit_dsp->block_positions, env_value::UNIPOLAR);
+	const auto mix  = env_value::vec(unit_dsp->varying, model->params.env.mix, data.env.mix, unit_dsp->block_positions, env_value::UNIPOLAR);
 	const auto transform_spread = [](float x) {
 		if (x < 0) {
 			x = -x;
@@ -61,6 +63,7 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, 
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	unit_dsp->filter->clear();
 }
 

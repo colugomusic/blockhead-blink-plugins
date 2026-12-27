@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 
 namespace gainer {
 
@@ -15,9 +16,12 @@ struct Params {
 	} slider;
 };
 
+using VaryingParams = blink::varying::Params<2>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 };
 
 using Instance = blink::Instance<>;

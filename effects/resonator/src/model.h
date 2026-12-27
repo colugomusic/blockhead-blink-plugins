@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <snd/audio/feedback_delay.hpp>
 #include <snd/audio/filter/1-pole.hpp>
 #include <DSP/MLDSPGens.h>
@@ -39,9 +40,12 @@ struct Resonator {
 	snd::audio::filter::Filter_1Pole<2> filter; 
 };
 
+using VaryingParams = blink::varying::Params<10>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	float SR_f;
 	ml::DSPVector SR_vec;
 	Resonator fundamental;

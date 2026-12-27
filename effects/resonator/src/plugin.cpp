@@ -265,6 +265,18 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	blink::write::param::add_flags(model.plugin, model.params.env.feedback, blink_ParamFlags_DefaultActive);
 	blink::write::param::add_flags(model.plugin, model.params.env.pitch, blink_ParamFlags_DefaultActive);
 	blink::write::param::manip_delegate(model.plugin, model.params.slider.pitch, model.params.env.pitch);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.pitch,
+		model.params.env.feedback,
+		model.params.env.damper,
+		model.params.env.fm.amount,
+		model.params.env.fm.ratio,
+		model.params.env.harmonics.amount,
+		model.params.env.harmonics.spread,
+		model.params.env.harmonics.scale_snap_amount,
+		model.params.env.harmonics.width,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 

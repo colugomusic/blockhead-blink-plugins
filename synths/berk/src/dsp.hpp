@@ -4,6 +4,8 @@
 #include <blink/search.hpp>
 #include <snd/flags.hpp>
 #include "model.h"
+#include "shared/env_value.hpp"
+#include "shared/tract_params.hpp"
 
 namespace berk_synth {
 namespace dsp {
@@ -85,19 +87,19 @@ auto make_audio_data(const Model& model, const blink_UniformParamData& param_dat
 }
 
 [[nodiscard]]
-auto make_input_values(const Model& model, const blink_UniformParamData& param_data, const blink::BlockPositions& positions) -> InputValues {
+auto make_input_values(const Model& model, const VaryingParams& varying_params, const blink_UniformParamData& param_data, const blink::BlockPositions& positions) -> InputValues {
 	const auto audio_data = make_audio_data(model, param_data);
 	InputValues input_values;
-	input_values.env.amp = blink::search::vec(audio_data.env.amp, positions);
-	input_values.env.buzz = blink::search::one(audio_data.env.buzz, positions);
-	input_values.env.fricative_intensity = blink::search::vec(audio_data.env.fricative_intensity, positions);
-	input_values.env.pan = blink::search::vec(audio_data.env.pan, positions);
-	input_values.env.pitch = blink::search::one(audio_data.env.pitch, positions);
-	input_values.env.quality = blink::search::one(audio_data.env.quality, positions);
-	input_values.env.throat.diameter = blink::search::vec(audio_data.env.throat.diameter, positions);
-	input_values.env.throat.position = blink::search::vec(audio_data.env.throat.position, positions);
-	input_values.env.tongue.diameter = blink::search::vec(audio_data.env.tongue.diameter, positions);
-	input_values.env.tongue.position = blink::search::vec(audio_data.env.tongue.position, positions);
+	input_values.env.amp = env_value::vec(varying_params, model.params.env.amp, audio_data.env.amp, positions, blink::varying::Multiply{});
+	input_values.env.buzz = env_value::one(varying_params, model.params.env.buzz, audio_data.env.buzz, positions, env_value::BIPOLAR);
+	input_values.env.fricative_intensity = env_value::vec(varying_params, model.params.env.fricative_intensity, audio_data.env.fricative_intensity, positions, env_value::UNIPOLAR);
+	input_values.env.pan = env_value::vec(varying_params, model.params.env.pan, audio_data.env.pan, positions);
+	input_values.env.pitch = env_value::one(varying_params, model.params.env.pitch, audio_data.env.pitch, positions);
+	input_values.env.quality = env_value::one(varying_params, model.params.env.quality, audio_data.env.quality, positions, blink_Range{0.0f, 2.0f}, tract::ApplyQualityOffset{});
+	input_values.env.throat.diameter = env_value::vec(varying_params, model.params.env.throat.diameter, audio_data.env.throat.diameter, positions, env_value::UNIPOLAR);
+	input_values.env.throat.position = env_value::vec(varying_params, model.params.env.throat.position, audio_data.env.throat.position, positions, env_value::BIPOLAR);
+	input_values.env.tongue.diameter = env_value::vec(varying_params, model.params.env.tongue.diameter, audio_data.env.tongue.diameter, positions, env_value::UNIPOLAR);
+	input_values.env.tongue.position = env_value::vec(varying_params, model.params.env.tongue.position, audio_data.env.tongue.position, positions, env_value::BIPOLAR);
 	input_values.slider.amp = blink::search::one(audio_data.slider.amp, positions);
 	input_values.slider.pan = blink::search::one(audio_data.slider.pan, positions);
 	input_values.slider.pitch = blink::search::one(audio_data.slider.pitch, positions);
@@ -106,7 +108,8 @@ auto make_input_values(const Model& model, const blink_UniformParamData& param_d
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	const auto input_values = make_input_values(*model, *uniform.param_data, unit_dsp->block_positions);
+	unit_dsp->varying.update(varying.param_data);
+	const auto input_values = make_input_values(*model, unit_dsp->varying, *uniform.param_data, unit_dsp->block_positions);
 	const auto min_position = min(unit_dsp->block_positions.positions);
 	const auto gate = min_position >= snd::frame_pos(-uniform.data_offset);
 	const auto model_SR = int(std::pow(2.0f, input_values.env.quality - 1.0f) * 44100.0f);
@@ -149,6 +152,7 @@ auto init(Model* model, UnitDSP* unit_dsp) -> void {
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	snd::audio::filter::tract::reset(&unit_dsp->tract);
 	snd::audio::glottis::reset(&unit_dsp->glottis);
 }

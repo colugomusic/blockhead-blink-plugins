@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <snd/audio/saturator/moron_saturator.hpp>
 
 namespace saturator_fx {
@@ -13,9 +14,12 @@ struct Params {
 	} env;
 };
 
+using VaryingParams = blink::varying::Params<3>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	snd::audio::saturator::MoronSaturator<2> saturator;
 };
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <DSP/MLDSPGens.h>
 
 namespace rattler {
@@ -20,9 +21,12 @@ struct Params {
 	} slider;
 };
 
+using VaryingParams = blink::varying::Params<5>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	std::array<ml::PitchbendableDelay, 2> delays;
 	ml::DSPVectorArray<2> feedback;
 	ml::LinearGlide fade_in;

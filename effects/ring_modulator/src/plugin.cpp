@@ -32,6 +32,10 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	model.params.env.pitch = blink::add::param::env(model.plugin, {BLINK_STD_UUID_PITCH});
 	model.params.env.mix = blink::add::param::env(model.plugin, {BLINK_STD_UUID_MIX});
 	blink::write::param::add_flags(model.plugin, model.params.env.pitch, blink_ParamFlags_DefaultActive);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.pitch,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 

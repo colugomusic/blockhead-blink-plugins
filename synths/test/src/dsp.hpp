@@ -3,6 +3,7 @@
 #include <blink/dsp.hpp>
 #include <blink/search.hpp>
 #include "model.h"
+#include "shared/env_value.hpp"
 
 namespace test_synth {
 namespace dsp {
@@ -58,14 +59,15 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data                = make_audio_data(*model, uniform.param_data);
-	auto amp                       = blink::search::vec(data.env.amp, unit_dsp->block_positions);
- 	const auto wave                = blink::search::vec(data.env.carrier.waveform, unit_dsp->block_positions);
-	const auto env_carrier_pitch   = blink::search::vec(data.env.carrier.pitch, unit_dsp->block_positions);
-	const auto env_modulator_pitch = blink::search::vec(data.env.modulator.pitch, unit_dsp->block_positions);
+	auto amp                       = env_value::vec(unit_dsp->varying, model->params.env.amp, data.env.amp, unit_dsp->block_positions, blink::varying::Multiply{});
+ 	const auto wave                = env_value::vec(unit_dsp->varying, model->params.env.carrier.waveform, data.env.carrier.waveform, unit_dsp->block_positions, env_value::UNIPOLAR);
+	const auto env_carrier_pitch   = env_value::vec(unit_dsp->varying, model->params.env.carrier.pitch, data.env.carrier.pitch, unit_dsp->block_positions);
+	const auto env_modulator_pitch = env_value::vec(unit_dsp->varying, model->params.env.modulator.pitch, data.env.modulator.pitch, unit_dsp->block_positions);
 	const auto sld_carrier_pitch   = blink::search::vec(data.slider.carrier_pitch, unit_dsp->block_positions);
-	const auto fm0                 = blink::search::vec(data.env.carrier.fm, unit_dsp->block_positions);
-	const auto fm1                 = blink::search::vec(data.env.modulator.fm, unit_dsp->block_positions);
+	const auto fm0                 = env_value::vec(unit_dsp->varying, model->params.env.carrier.fm, data.env.carrier.fm, unit_dsp->block_positions, blink_Range{0.0f, 2.0f});
+	const auto fm1                 = env_value::vec(unit_dsp->varying, model->params.env.modulator.fm, data.env.modulator.fm, unit_dsp->block_positions, blink_Range{0.0f, 2.0f});
 	const auto freq0               = blink::math::convert::pitch_to_frequency(60.0f + env_carrier_pitch + sld_carrier_pitch);
 	const auto freq1               = blink::math::convert::pitch_to_frequency(60.0f + env_modulator_pitch);
 	const auto noise_width         = blink::search::one(data.slider.noise_width, unit_dsp->block_positions);
@@ -84,10 +86,12 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, 
 			float(data.option.noise_mode.value),
 			data.env.noise.amount,
 			data.env.noise.color,
+			unit_dsp->varying.find(model->params.env.noise.amount),
+			unit_dsp->varying.find(model->params.env.noise.color),
 			noise_width,
 			unit_dsp->block_positions);
 	amp *= data.slider.amp.value;
-	out_vec = stereo_pan(out_vec, data.slider.pan.value, data.env.pan, unit_dsp->block_positions);
+	out_vec = blink::stereo_pan(out_vec, data.slider.pan.value, env_value::vec(unit_dsp->varying, model->params.env.pan, data.env.pan, unit_dsp->block_positions));
 	out_vec *= ml::repeatRows<2>(amp);
 	ml::storeAligned(out_vec.constRow(0), out);
 	ml::storeAligned(out_vec.constRow(1), out + kFloatsPerDSPVector);
@@ -95,6 +99,7 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, 
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	snd::osc::scalar::reset(&unit_dsp->oscs[0]);
 	snd::osc::scalar::reset(&unit_dsp->oscs[1]);
 	unit_dsp->fade_in = {};

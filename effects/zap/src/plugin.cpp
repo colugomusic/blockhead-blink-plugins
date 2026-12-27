@@ -49,6 +49,12 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	model.params.env.mix       = blink::add::param::env(model.plugin, {BLINK_STD_UUID_MIX});
 	blink::write::param::add_flags(model.plugin, model.params.env.frequency, blink_ParamFlags_DefaultActive);
 	blink::write::param::add_flags(model.plugin, model.params.env.resonance, blink_ParamFlags_DefaultActive);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.frequency,
+		model.params.env.resonance,
+		model.params.env.spread,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 

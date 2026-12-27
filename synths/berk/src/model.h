@@ -1,6 +1,7 @@
 #pragma once
 
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <snd/audio/filter/tract.hpp>
 #include <snd/audio/glottis.hpp>
 #include <snd/resampler.hpp>
@@ -33,9 +34,12 @@ struct Params {
 	} slider;
 };
 
+using VaryingParams = blink::varying::Params<10>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	ml::Bandpass aspirate_filter;
 	ml::Bandpass fricative_filter;
 	ml::NoiseGen noise;

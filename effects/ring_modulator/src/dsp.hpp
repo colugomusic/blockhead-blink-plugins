@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model.h"
+#include "shared/env_value.hpp"
 #include <blink/search.hpp>
 
 namespace ring_modulator {
@@ -22,9 +23,10 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.param_data);
 	const auto data  = make_audio_data(*model, uniform.param_data);
-	const auto pitch = blink::search::vec(data.env.pitch, unit_dsp->block_positions) + 60.0f;
-	const auto mix   = blink::search::vec(data.env.mix, unit_dsp->block_positions);
+	const auto pitch = env_value::vec(unit_dsp->varying, model->params.env.pitch, data.env.pitch, unit_dsp->block_positions) + 60.0f;
+	const auto mix   = env_value::vec(unit_dsp->varying, model->params.env.mix, data.env.mix, unit_dsp->block_positions, env_value::UNIPOLAR);
 	const auto omega = blink::math::convert::pitch_to_frequency(pitch) / float(unit_dsp->SR.value);
 	const auto sine = unit_dsp->sine(omega);
 	const auto am = (sine + 1.0f) / 2.0f;
@@ -35,6 +37,7 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, 
 }
 
 auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->varying.reset();
 	unit_dsp->sine.clear();
 }
 

@@ -63,6 +63,11 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	model.params.env.decay = add_param_env_decay(model.plugin);
 	model.params.env.mix   = blink::add::param::env(model.plugin, {BLINK_STD_UUID_MIX});
 	blink::write::param::add_flags(model.plugin, model.params.env.mix, blink_ParamFlags_DefaultActive);
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.size,
+		model.params.env.decay,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 

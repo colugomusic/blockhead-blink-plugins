@@ -7,6 +7,7 @@
 #include "audio_data.h"
 #include "convert.h"
 #include "model.h"
+#include "shared/env_value.hpp"
 
 namespace fudge_sampler {
 namespace dsp {
@@ -54,6 +55,7 @@ static
 auto process(
 	Controller* c,
 	const Model& model,
+	const VaryingParams& varying_params,
 	const AudioData& data,
 	const blink_SamplerVaryingData& varying,
 	const blink_SamplerUniformData& uniform,
@@ -68,6 +70,8 @@ auto process(
 	config.sample_offset              = data.slider.sample_offset.value;
 	config.speed                      = data.slider.speed.value;
 	config.warp_points                = uniform.base.warp_points;
+	config.varying_speed              = varying_params.find(model.params.env.speed);
+	config.data_offset                = uniform.base.data_offset;
 	config.outputs.derivatives.sped   = false;
 	config.outputs.derivatives.warped = false;
 	c->stretch_transformer(config, block_positions, kFloatsPerDSPVector);
@@ -79,9 +83,9 @@ auto process(
 	if (data.toggle.loop.value) {
 		c->v.sample_position = {blink::math::wrap(c->v.sample_position.value, float(varying.sample_info->num_frames.value))};
 	}
-	const auto transpose       = blink::search::vec(data.env.grain_transpose, block_positions);
-	const auto pitch           = blink::search::vec(data.env.pitch, block_positions) + data.slider.pitch.value;
-	const auto size_in_ms      = convert::linear_to_ms(blink::search::vec(data.env.grain_size, block_positions));
+	const auto transpose       = env_value::vec(varying_params, model.params.env.grain.transpose, data.env.grain_transpose, block_positions);
+	const auto pitch           = env_value::vec(varying_params, model.params.env.pitch, data.env.pitch, block_positions) + data.slider.pitch.value;
+	const auto size_in_ms      = convert::linear_to_ms(env_value::vec(varying_params, model.params.env.grain.size, data.env.grain_size, block_positions, env_value::UNIPOLAR));
 	const auto size_in_samples = convert::ms_to_samples(size_in_ms, varying.sample_info->SR.value);
 	if (const auto analysis_data = varying.analysis_ready.value ? get_analysis_data(model, varying.sample_info->id) : nullptr) {
 		c->v.analysis = analysis_data->analysis.data();
@@ -89,13 +93,13 @@ auto process(
 	c->v.frame_increment    = {float(varying.sample_info->SR.value) / SR.value};
 	c->v.sample_frame_count = {varying.sample_info->num_frames.value};
 	c->v.size               = {blink::math::convert::p_to_ff(blink::math::convert::ff_to_p(size_in_samples) - transpose)};
-	c->v.uniformity         = {blink::search::vec(data.env.grain_uniformity, block_positions)};
+	c->v.uniformity         = {env_value::vec(varying_params, model.params.env.grain.uniformity, data.env.grain_uniformity, block_positions, env_value::UNIPOLAR)};
 	c->v.uniformity.value   = c->v.uniformity.value * c->v.uniformity.value * c->v.uniformity.value;
 	c->v.channel_count      = {varying.sample_info->num_channels.value};
 	c->v.channel_mode       = make_fudge_channel_mode(uniform.channel_mode);
 	c->ff                   = blink::math::convert::p_to_ff(pitch);
 	c->scale                = {blink::search::vec(data.chord.scale, block_positions)};
-	c->spread               = blink::search::vec(data.env.harmonics_spread, block_positions);
+	c->spread               = env_value::vec(varying_params, model.params.env.harmonics.spread, data.env.harmonics_spread, block_positions, blink_Range{0.0f, 10.0f});
 }
 
 [[nodiscard]]
@@ -158,10 +162,11 @@ auto process(
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_SamplerVaryingData& varying, const blink_SamplerUniformData& uniform, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.base.positions, BLINK_VECTOR_SIZE);
+	unit_dsp->varying.update(varying.base.param_data);
 	const auto data = make_audio_data(*model, uniform.base.param_data, *uniform.base.warp_points);
 	unit_dsp->block_traverser.generate(uniform.base.id, unit_dsp->block_positions, kFloatsPerDSPVector);
-	process(&unit_dsp->controller, *model, data, varying, uniform, unit_dsp->block_traverser, unit_dsp->block_positions, unit_dsp->SR);
-	const auto harmonic_amount = blink::search::vec(data.env.harmonics_amount, unit_dsp->block_positions);
+	process(&unit_dsp->controller, *model, unit_dsp->varying, data, varying, uniform, unit_dsp->block_traverser, unit_dsp->block_positions, unit_dsp->SR);
+	const auto harmonic_amount = env_value::vec(unit_dsp->varying, model->params.env.harmonics.amount, data.env.harmonics_amount, unit_dsp->block_positions, blink_Range{0.0f, 3.0f});
 	ml::DSPVectorArray<2> out_vec;
 	ml::DSPVector total_amp;
 	const auto sample_data = blink::SampleData(varying.sample_info, uniform.channel_mode);
@@ -193,14 +198,21 @@ auto process(Model* model, UnitDSP* unit_dsp, const blink_SamplerVaryingData& va
 			float(data.option.noise_mode.value),
 			data.env.noise_amount,
 			data.env.noise_color,
+			unit_dsp->varying.find(model->params.env.noise.amount),
+			unit_dsp->varying.find(model->params.env.noise.color),
 			blink::search::one(data.slider.noise_width, unit_dsp->block_positions),
 			unit_dsp->block_positions);
-	out_vec = stereo_pan(out_vec, data.slider.pan.value, data.env.pan, unit_dsp->block_positions);
-	const auto amp = blink::search::vec(data.env.amp, unit_dsp->block_positions) * data.slider.amp.value;
+	out_vec = blink::stereo_pan(out_vec, data.slider.pan.value, env_value::vec(unit_dsp->varying, model->params.env.pan, data.env.pan, unit_dsp->block_positions));
+	const auto amp = env_value::vec(unit_dsp->varying, model->params.env.amp, data.env.amp, unit_dsp->block_positions, blink::varying::Multiply{}) * data.slider.amp.value;
 	out_vec *= ml::repeatRows<2>(amp);
 	ml::storeAligned(out_vec.constRow(0), out);
 	ml::storeAligned(out_vec.constRow(1), out + kFloatsPerDSPVector);
 	return BLINK_OK;
+}
+
+auto reset(Model* model, UnitDSP* unit_dsp) -> void {
+	unit_dsp->controller.stretch_transformer.reset();
+	unit_dsp->varying.reset();
 }
 
 } // namespace dsp

@@ -12,6 +12,7 @@ static constexpr auto ATTACK_DEFAULT  = 0.1f;
 static constexpr auto RELEASE_MIN     = 0.001f;
 static constexpr auto RELEASE_MAX     = 100.f;
 static constexpr auto RELEASE_DEFAULT = 10.0f;
+static const     auto THRESHOLD_MIN   = blink::math::convert::db_to_linear(-60.0f);
 
 namespace convert {
 

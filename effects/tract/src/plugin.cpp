@@ -36,6 +36,14 @@ auto blink_init(blink_PluginIdx plugin_idx, blink_HostFns host) -> blink_Error {
 	model.params.env.tongue.diameter = tract::add::param::env::tongue_diameter(model.plugin);
 	model.params.env.quality         = tract::add::param::env::quality(model.plugin);
 	model.params.env.mix             = blink::add::param::env(model.plugin, {BLINK_STD_UUID_MIX});
+	env_value::enable_varying<VaryingParams>(
+		model.plugin,
+		model.params.env.throat.position,
+		model.params.env.throat.diameter,
+		model.params.env.tongue.position,
+		model.params.env.tongue.diameter,
+		model.params.env.quality,
+		model.params.env.mix);
 	return BLINK_OK;
 }
 

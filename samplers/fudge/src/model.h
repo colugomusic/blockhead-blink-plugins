@@ -4,6 +4,7 @@
 #include "shared/noise_generator.h"
 #include <blink.h>
 #include <blink/plugin-impl.hpp>
+#include <blink/varying.hpp>
 #include <blink/transform/stretch.hpp>
 #include <blink/quiet-include.hpp>
 #include <map>
@@ -68,9 +69,12 @@ struct Controller {
 	snd::fudge::vector_info v;
 };
 
+using VaryingParams = blink::varying::Params<11>;
+
 struct UnitDSP {
 	blink_SR SR;
 	blink::BlockPositions block_positions;
+	VaryingParams varying;
 	blink::Traverser block_traverser;
 	NoiseGenerator noise_gen;
 	Controller controller;
