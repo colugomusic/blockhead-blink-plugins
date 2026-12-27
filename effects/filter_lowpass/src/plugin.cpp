@@ -23,7 +23,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	out.name     = {"Lowpass"};
 	out.category = {BLINK_STD_CATEGORY_FILTERS};
 	out.version  = {PLUGIN_VERSION};
-	out.has_icon = {true};
+	out.flags    = {blink_PluginFlags_HasIcon};
 	return out;
 }
 

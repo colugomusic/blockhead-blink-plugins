@@ -1,7 +1,7 @@
 #pragma once
 
+#include "shared/env_value.hpp"
 #include <blink/plugin-impl.hpp>
-#include <blink/varying.hpp>
 #include <DSP/MLDSPGens.h>
 
 namespace rattler {
@@ -21,7 +21,7 @@ struct Params {
 	} slider;
 };
 
-using VaryingParams = blink::varying::Params<5>;
+using VaryingParams = env_value::EffectParams<5>;
 
 struct UnitDSP {
 	blink_SR SR;

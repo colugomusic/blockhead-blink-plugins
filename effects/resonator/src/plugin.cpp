@@ -244,7 +244,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	out.name     = {"Resonator"};
 	out.category = {BLINK_STD_CATEGORY_TONAL};
 	out.version  = {PLUGIN_VERSION};
-	out.has_icon = {true};
+	out.flags    = {blink_PluginFlags_HasIcon};
 	return out;
 }
 

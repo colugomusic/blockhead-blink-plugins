@@ -52,7 +52,7 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 }
 
 [[nodiscard]]
-auto make_input_values(const Model& model, const VaryingParams& varying_params, const blink_UniformParamData* param_data, const blink::BlockPositions& block_positions) -> InputValues {
+auto make_input_values(const Model& model, VaryingParams& varying_params, const blink_UniformParamData* param_data, const blink::BlockPositions& block_positions) -> InputValues {
 	InputValues out;
 	AudioData data = make_audio_data(model, param_data);
 	out.env.dry = env_value::vec(varying_params, model.params.env.dry, data.env.dry, block_positions, env_value::UNIPOLAR);
@@ -68,7 +68,7 @@ auto make_input_values(const Model& model, const VaryingParams& varying_params, 
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	unit_dsp->varying.update(varying.param_data);
+	unit_dsp->varying.update(varying.param_data, unit_dsp->block_positions);
 	const auto input_values = make_input_values(*model, unit_dsp->varying, uniform.param_data, unit_dsp->block_positions);
 	const auto dry      = input_values.env.dry * input_values.slider.dry;
 	const auto wet      = input_values.env.wet * input_values.slider.wet;

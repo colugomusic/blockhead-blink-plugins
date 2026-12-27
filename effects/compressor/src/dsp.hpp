@@ -53,7 +53,7 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	unit_dsp->varying.update(varying.param_data);
+	unit_dsp->varying.update(varying.param_data, unit_dsp->block_positions);
 	const auto data                = make_audio_data(*model, uniform.param_data);
 	const auto attack = convert::linear_to_attack(env_value::one(unit_dsp->varying, model->params.env.attack, data.env.attack, unit_dsp->block_positions, env_value::UNIPOLAR)) / 1000;
 	const auto release = convert::linear_to_release(env_value::one(unit_dsp->varying, model->params.env.release, data.env.release, unit_dsp->block_positions, env_value::UNIPOLAR)) / 1000;

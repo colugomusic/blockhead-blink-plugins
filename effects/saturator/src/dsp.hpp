@@ -24,7 +24,7 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	unit_dsp->varying.update(varying.param_data);
+	unit_dsp->varying.update(varying.param_data, unit_dsp->block_positions);
 	const auto data = make_audio_data(*model, uniform.param_data);
 	const auto drive = env_value::vec(unit_dsp->varying, model->params.env.drive, data.env.drive, unit_dsp->block_positions, env_value::UNIPOLAR);
 	const auto amp = env_value::vec(unit_dsp->varying, model->params.env.amp, data.env.amp, unit_dsp->block_positions, blink::varying::Multiply{});

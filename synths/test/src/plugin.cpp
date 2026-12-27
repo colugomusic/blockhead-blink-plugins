@@ -20,7 +20,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	out.uuid     = {"bb0c455a-dae3-498d-b929-f18a20764528"};
 	out.name     = {"test synth"};
 	out.version  = {PLUGIN_VERSION};
-	out.has_icon = {true};
+	out.flags    = {blink_PluginFlags_HasIcon};
 	return out;
 }
 

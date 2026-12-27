@@ -1,7 +1,7 @@
 #pragma once
 
+#include "shared/env_value.hpp"
 #include <blink/plugin-impl.hpp>
-#include <blink/varying.hpp>
 #include <snd/audio/wavebender.hpp>
 
 namespace wavebender_fx {
@@ -20,7 +20,7 @@ struct Params {
 	} option;
 };
 
-using VaryingParams = blink::varying::Params<6>;
+using VaryingParams = env_value::EffectParams<6>;
 
 struct UnitDSP {
 	blink_SR SR;

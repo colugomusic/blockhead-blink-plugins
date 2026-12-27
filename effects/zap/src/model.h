@@ -1,7 +1,7 @@
 #pragma once
 
+#include "shared/env_value.hpp"
 #include <blink/plugin-impl.hpp>
-#include <blink/varying.hpp>
 #include <snd/audio/filter/2-pole_allpass_array.hpp>
 #include <DSP/MLDSPGens.h>
 
@@ -16,7 +16,7 @@ struct Params {
 	} env;
 };
 
-using VaryingParams = blink::varying::Params<4>;
+using VaryingParams = env_value::EffectParams<4>;
 
 struct UnitDSP {
 	blink_SR SR;

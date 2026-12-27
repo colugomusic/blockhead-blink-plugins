@@ -1,8 +1,8 @@
 #pragma once
 
 #include "buffer.h"
+#include "shared/env_value.hpp"
 #include <blink/plugin-impl.hpp>
-#include <blink/varying.hpp>
 
 namespace freeze_fx {
 
@@ -42,7 +42,7 @@ struct InstanceDSP {
 	freeze::FreezeBuffer buffer;
 };
 
-using VaryingParams = blink::varying::Params<3>;
+using VaryingParams = env_value::EffectParams<3>;
 
 struct UnitDSP {
 	blink_SR SR;

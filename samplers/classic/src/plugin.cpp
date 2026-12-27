@@ -28,7 +28,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	out.uuid                = {"bd64e4c8-f788-433b-a42a-d375afd92503"};
 	out.name                = {"Classic"};
 	out.version             = {PLUGIN_VERSION};
-	out.enable_warp_markers = {true};
+	out.flags               = {blink_PluginFlags_EnableWarpMarkers};
 	return out;
 }
 

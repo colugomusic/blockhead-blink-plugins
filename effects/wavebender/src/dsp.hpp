@@ -42,7 +42,7 @@ auto reset_channels(UnitDSP* unit_dsp) -> void {
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	unit_dsp->varying.update(varying.param_data);
+	unit_dsp->varying.update(varying.param_data, unit_dsp->block_positions);
 	const auto data  = make_audio_data(*model, uniform.param_data);
 	auto bubble      = env_value::vec(unit_dsp->varying, model->params.env.bubble, data.env.bubble, unit_dsp->block_positions, env_value::UNIPOLAR);
 	auto tilt        = env_value::vec(unit_dsp->varying, model->params.env.tilt, data.env.tilt, unit_dsp->block_positions, env_value::BIPOLAR) * 8.0f;

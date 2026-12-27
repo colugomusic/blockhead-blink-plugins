@@ -49,7 +49,7 @@ auto is_silent(const ml::DSPVectorArray<ROWS>& x) -> bool {
 
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	unit_dsp->varying.update(varying.param_data);
+	unit_dsp->varying.update(varying.param_data, unit_dsp->block_positions);
 	const auto data = make_audio_data(*model, uniform.param_data);
 	const auto throat_position = env_value::vec(unit_dsp->varying, model->params.env.throat.position, data.env.throat.position, unit_dsp->block_positions, env_value::BIPOLAR);
 	const auto diameter = env_value::vec(unit_dsp->varying, model->params.env.throat.diameter, data.env.throat.diameter, unit_dsp->block_positions, env_value::UNIPOLAR);

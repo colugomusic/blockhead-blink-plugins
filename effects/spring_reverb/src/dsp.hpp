@@ -42,7 +42,7 @@ auto make_input_ramp(int frame_count, float SR) -> ml::DSPVector {
 // This is adapted from code taken from madronalib. Thank you Randy!
 auto process(Model* model, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	unit_dsp->varying.update(varying.param_data);
+	unit_dsp->varying.update(varying.param_data, unit_dsp->block_positions);
 	const auto data = make_audio_data(*model, uniform.param_data);
 	unit_dsp->glide_size.setGlideTimeInSamples(0.1f * unit_dsp->SR.value);
 	unit_dsp->glide_decay.setGlideTimeInSamples(0.1f * unit_dsp->SR.value);

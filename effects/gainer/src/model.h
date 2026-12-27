@@ -1,7 +1,7 @@
 #pragma once
 
+#include "shared/env_value.hpp"
 #include <blink/plugin-impl.hpp>
-#include <blink/varying.hpp>
 
 namespace gainer {
 
@@ -16,7 +16,7 @@ struct Params {
 	} slider;
 };
 
-using VaryingParams = blink::varying::Params<2>;
+using VaryingParams = env_value::EffectParams<2>;
 
 struct UnitDSP {
 	blink_SR SR;

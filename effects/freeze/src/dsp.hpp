@@ -148,7 +148,7 @@ auto make_audio_data(const Model& model, const blink_UniformParamData* param_dat
 }
 
 [[nodiscard]]
-auto make_particle_settings(const Model& model, const VaryingParams& varying_params, const AudioData& data, const freeze::FreezeBuffer& buffer, blink_SR SR, const blink::BlockPositions& block_positions) -> ParticleSettings {
+auto make_particle_settings(const Model& model, VaryingParams& varying_params, const AudioData& data, const freeze::FreezeBuffer& buffer, blink_SR SR, const blink::BlockPositions& block_positions) -> ParticleSettings {
 	ParticleSettings out;
 	out.block_positions = block_positions;
 	const auto pitch = env_value::vec(varying_params, model.params.env.pitch, data.env.pitch, block_positions) + blink::search::vec(data.slider.pitch, block_positions) + 60.0f;
@@ -161,7 +161,7 @@ auto make_particle_settings(const Model& model, const VaryingParams& varying_par
 
 auto process(Model* model, blink_UnitIdx unit_idx, InstanceDSP* instance_dsp, UnitDSP* unit_dsp, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	unit_dsp->block_positions.add(varying.positions, BLINK_VECTOR_SIZE);
-	unit_dsp->varying.update(varying.param_data);
+	unit_dsp->varying.update(varying.param_data, unit_dsp->block_positions);
 	const auto data = make_audio_data(*model, uniform.param_data);
 	if (!instance_dsp->master_unit) {
 		instance_dsp->master_unit = unit_idx;

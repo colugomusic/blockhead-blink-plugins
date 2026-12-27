@@ -37,7 +37,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	out.name     = {"Saturator"};
 	out.category = {BLINK_STD_CATEGORY_DESTRUCTION};
 	out.version  = {PLUGIN_VERSION};
-	out.has_icon = {true};
+	out.flags    = {blink_PluginFlags_HasIcon};
 	return out;
 }
 
