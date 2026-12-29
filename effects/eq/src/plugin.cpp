@@ -501,7 +501,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	out.uuid     = PLUGIN_UUID;
 	out.name     = {"EQ"};
 	out.vendor   = {"Moron Enterprises"};
-	out.category = {BLINK_STD_CATEGORY_FILTERS};
+	out.category = {BLINK_STD_CATEGORY_EQUALIZER};
 	out.version  = {PLUGIN_VERSION};
 	out.flags    = {blink_PluginFlags_Spectral};
 	return out;
