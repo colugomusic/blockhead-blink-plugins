@@ -35,6 +35,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	blink_PluginInfo out = {0};
 	out.uuid     = {"589e1a61-9bf3-4862-b2b8-7be4e01c0386"};
 	out.name     = {"Saturator"};
+	out.vendor   = {"Moron Enterprises"};
 	out.category = {BLINK_STD_CATEGORY_DESTRUCTION};
 	out.version  = {PLUGIN_VERSION};
 	out.flags    = {blink_PluginFlags_HasIcon};

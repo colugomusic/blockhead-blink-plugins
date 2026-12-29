@@ -375,6 +375,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	blink_PluginInfo out = {0};
 	out.uuid     = {"3117af4c-905c-4bba-8e4a-35360e7ad910"};
 	out.name     = {"Compressor"};
+	out.vendor   = {"Moron Enterprises"};
 	out.category = {BLINK_STD_CATEGORY_DYNAMICS};
 	out.version  = {PLUGIN_VERSION};
 	out.flags    = {blink_PluginFlags_HasIcon};

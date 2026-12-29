@@ -21,6 +21,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	blink_PluginInfo out = {0};
 	out.uuid     = {"bcf8e814-e0df-41a4-b16a-0344aa391c44"};
 	out.name     = {"Highpass"};
+	out.vendor   = {"Moron Enterprises"};
 	out.category = {BLINK_STD_CATEGORY_FILTERS};
 	out.version  = {PLUGIN_VERSION};
 	out.flags    = {blink_PluginFlags_HasIcon};

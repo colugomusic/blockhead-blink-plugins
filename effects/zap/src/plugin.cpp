@@ -35,6 +35,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	blink_PluginInfo out = {0};
 	out.uuid     = {"74cfcda1-1810-4852-a9b4-7a0c074d3424"};
 	out.name     = {"Zap"};
+	out.vendor   = {"Moron Enterprises"};
 	out.category = {BLINK_STD_CATEGORY_FILTERS"|Special"};
 	out.version  = {PLUGIN_VERSION};
 	out.flags    = {blink_PluginFlags_HasIcon};

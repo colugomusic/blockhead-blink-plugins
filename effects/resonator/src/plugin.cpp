@@ -242,6 +242,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	blink_PluginInfo out = {0};
 	out.uuid     = {"1e3f8aab-7f5c-40cc-9dc5-557d72256f43"};
 	out.name     = {"Resonator"};
+	out.vendor   = {"Moron Enterprises"};
 	out.category = {BLINK_STD_CATEGORY_TONAL};
 	out.version  = {PLUGIN_VERSION};
 	out.flags    = {blink_PluginFlags_HasIcon};

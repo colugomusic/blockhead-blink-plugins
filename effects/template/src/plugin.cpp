@@ -19,6 +19,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	blink_PluginInfo out = {0};
 	out.uuid     = {""};
 	out.name     = {""};
+	out.vendor   = {"Moron Enterprises"};
 	out.category = {};
 	out.version  = {PLUGIN_VERSION};
 	out.flags    = {blink_PluginFlags_HasIcon};

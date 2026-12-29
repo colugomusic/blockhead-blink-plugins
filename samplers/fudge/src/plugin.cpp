@@ -178,6 +178,7 @@ auto blink_get_plugin_info() -> blink_PluginInfo {
 	blink_PluginInfo out = {0};
 	out.uuid                = {"795c8dc6-3b81-4397-abac-071bab83b10f"};
 	out.name                = {"Fudge"};
+	out.vendor              = {"Moron Enterprises"};
 	out.version             = {PLUGIN_VERSION};
 	out.flags               = {blink_PluginFlags_EnableWarpMarkers};
 	return out;
